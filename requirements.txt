@@ -1,0 +1,13 @@
+# Otimizador de Rota de Coleta de Lixo — Dependências
+#
+# Código-fonte: TypeScript (compilado para JavaScript) + HTML + CSS.
+# Servidor local: Node.js puro (apenas módulos nativos).
+#
+# Para RODAR (os .js já vêm compilados):
+#   - Node.js 14+            ("npm start" / "node server.js")
+#   - Navegador web moderno  (Chrome 90+, Firefox 88+, Edge 90+)
+#
+# Para RECOMPILAR o TypeScript (opcional):
+#   - typescript (dependência de desenvolvimento)  ->  "npm install" + "npm run build"
+#
+# Nenhuma biblioteca de terceiros é usada em runtime (no navegador).

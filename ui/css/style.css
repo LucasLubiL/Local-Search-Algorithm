@@ -1,0 +1,767 @@
+/* =============================================================
+   STYLE.CSS — Otimizador de Rota de Coleta de Lixo
+   Design: Professional · Colorful · Light
+   ============================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+    /* Paleta principal — índigo/azul */
+    --indigo:      #4f46e5;
+    --indigo-dark: #4338ca;
+    --indigo-mid:  #6366f1;
+    --blue:        #2563eb;
+    --blue-light:  #eff6ff;
+    --blue-border: #bfdbfe;
+
+    /* Sucesso / Melhoria */
+    --green:       #059669;
+    --green-light: #ecfdf5;
+    --green-border:#6ee7b7;
+    --green-mid:   #10b981;
+
+    /* Rota inicial */
+    --orange:      #ea580c;
+    --orange-light:#fff7ed;
+    --orange-border:#fed7aa;
+    --amber:       #f59e0b;
+
+    /* Danger */
+    --red:         #dc2626;
+    --red-light:   #fef2f2;
+
+    /* Neutrals */
+    --gray-50:  #f8fafc;
+    --gray-100: #f1f5f9;
+    --gray-200: #e2e8f0;
+    --gray-300: #cbd5e1;
+    --gray-400: #94a3b8;
+    --gray-500: #64748b;
+    --gray-600: #475569;
+    --gray-700: #334155;
+    --gray-800: #1e293b;
+    --gray-900: #0f172a;
+    --white:    #ffffff;
+
+    --shadow-xs: 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.04);
+    --shadow-lg: 0 10px 20px rgba(0,0,0,0.10), 0 4px 6px rgba(0,0,0,0.05);
+
+    --radius:    10px;
+    --radius-sm: 7px;
+    --radius-xs: 5px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'Inter', sans-serif;
+    /* Fundo claro e arejado, com um brilho índigo bem sutil no topo. */
+    background: #eef1f6;
+    background-image:
+        radial-gradient(1000px 420px at 50% -14%, rgba(99,102,241,0.07) 0%, transparent 70%),
+        linear-gradient(180deg, #f2f4f9 0%, #e9edf4 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    color: var(--gray-900);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 40px;
+}
+
+/* ============================================================
+   TOPBAR — fundo gradiente indigo/azul
+   ============================================================ */
+.topbar {
+    width: 100%;
+    background: linear-gradient(135deg, var(--indigo-dark) 0%, var(--blue) 100%);
+    box-shadow: 0 2px 12px rgba(30,41,80,0.18);
+    position: sticky; top: 0; z-index: 100;
+}
+
+.topbar-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 24px;
+    height: 62px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.brand { display: flex; align-items: center; gap: 11px; }
+
+.brand-icon {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.28);
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.15rem; flex-shrink: 0;
+    backdrop-filter: blur(4px);
+}
+
+.brand-name {
+    font-size: 0.96rem; font-weight: 700;
+    color: #fff; letter-spacing: -0.3px;
+}
+.brand-sub {
+    font-size: 0.74rem; color: rgba(255,255,255,0.65);
+    font-weight: 400; margin-top: 2px;
+}
+
+.topbar-sep {
+    width: 1px; height: 28px;
+    background: rgba(255,255,255,0.2); flex-shrink: 0;
+}
+
+.topbar-right {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 10px;
+}
+
+/* tag do algoritmo no topbar */
+.topbar-alg {
+    font-size: 0.74rem;
+    color: rgba(255,255,255,0.7);
+}
+
+.chip {
+    padding: 4px 12px;
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.28);
+    border-radius: 20px;
+    font-size: 0.71rem; font-weight: 600;
+    letter-spacing: 0.2px; white-space: nowrap;
+}
+
+.btn-help {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(255,255,255,0.14);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem; color: rgba(255,255,255,0.85);
+    font-weight: 600;
+    transition: all 0.15s;
+}
+.btn-help:hover {
+    background: rgba(255,255,255,0.24);
+    color: #fff;
+}
+
+/* ============================================================
+   LAYOUT PRINCIPAL
+   ============================================================ */
+.main-content {
+    width: 100%; max-width: 1440px;
+    padding: 24px 24px 0;
+    display: grid;
+    /* Mapa (o máximo possível) | Entradas | Resultados */
+    grid-template-columns: 1fr 244px 280px;
+    gap: 16px;
+    align-items: start;
+}
+
+/* ============================================================
+   PAINEL DO MAPA
+   ============================================================ */
+.painel-mapa {
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+}
+
+.mapa-header {
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--gray-100);
+    background: var(--gray-50);
+    display: flex; align-items: center; gap: 8px;
+}
+
+.mapa-header-title {
+    font-size: 0.82rem; font-weight: 600; color: var(--gray-700);
+}
+
+.mapa-header-badge {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 5px;
+    font-size: 0.7rem; color: var(--green);
+    font-weight: 600;
+}
+.mapa-header-badge::before {
+    content: '';
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2.5s infinite;
+}
+@keyframes pulse {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0.35; }
+}
+
+#mapaCanvas { display: block; width: 100%; height: auto; }
+
+.legenda {
+    display: flex; gap: 18px; flex-wrap: wrap;
+    padding: 10px 16px;
+    border-top: 1px solid var(--gray-100);
+    background: var(--gray-50);
+}
+.legenda-item {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 0.72rem; color: var(--gray-500); font-weight: 500;
+}
+.legenda-circulo {
+    width: 10px; height: 10px; border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+.legenda-linha { width: 24px; height: 2px; border-radius: 1px; flex-shrink: 0; }
+
+/* ============================================================
+   SIDEBAR
+   ============================================================ */
+/* Colunas: entradas (meio) e resultados (direita) */
+.coluna-config     { display: flex; flex-direction: column; gap: 14px; }
+.coluna-resultados { display: flex; flex-direction: column; gap: 14px; }
+
+/* Placeholder da coluna de resultados quando ainda não há nada */
+.result-vazio {
+    background: #fff;
+    border: 1px dashed var(--gray-300);
+    border-radius: var(--radius);
+    padding: 36px 24px;
+    text-align: center;
+    font-size: 0.8rem; color: var(--gray-500);
+    line-height: 1.5;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.result-vazio-icon { font-size: 1.9rem; opacity: 0.5; }
+.result-vazio strong { color: var(--gray-700); }
+
+/* Rótulo de bloco dentro de um card */
+.bloco-label {
+    font-size: 0.65rem; font-weight: 600;
+    color: var(--gray-500);
+    text-transform: uppercase; letter-spacing: 0.4px;
+}
+
+/* Cards — fundo branco com sombra leve */
+.card {
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+
+/* Cabeçalho de cada card com tint colorido */
+.card-header {
+    padding: 11px 16px;
+    background: linear-gradient(90deg, rgba(79,70,229,0.05) 0%, transparent 100%);
+    border-bottom: 1px solid rgba(79,70,229,0.08);
+    border-left: 3px solid var(--indigo);
+}
+
+.card-title {
+    font-size: 0.8rem; font-weight: 700;
+    color: var(--gray-800); letter-spacing: -0.1px;
+}
+
+.card-body {
+    padding: 14px 16px 16px;
+    display: flex; flex-direction: column; gap: 11px;
+}
+
+/* Campos */
+.campo { display: flex; flex-direction: column; gap: 5px; }
+.campo label {
+    font-size: 0.71rem; font-weight: 600;
+    color: var(--gray-500);
+    text-transform: uppercase; letter-spacing: 0.4px;
+}
+.campo input {
+    padding: 9px 11px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem; font-weight: 600;
+    color: var(--gray-900); background: var(--white);
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+.campo input:focus {
+    outline: none;
+    border-color: var(--indigo-mid);
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.10);
+}
+.campo-hint { font-size: 0.69rem; color: var(--gray-500); line-height: 1.45; }
+
+.campo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ── Botões ─────────────────────────────────────────────── */
+.btn {
+    width: 100%; padding: 10px 14px;
+    border: none; border-radius: var(--radius-sm);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.84rem; font-weight: 600;
+    cursor: pointer; letter-spacing: -0.1px;
+    transition: all 0.17s ease;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+}
+.btn:disabled { opacity: 0.36; cursor: not-allowed; }
+.btn:not(:disabled):hover  { transform: translateY(-1px); }
+.btn:not(:disabled):active { transform: translateY(0); }
+
+/* Primário — gradiente indigo */
+.btn-primary {
+    background: linear-gradient(135deg, var(--indigo-mid), var(--indigo-dark));
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(79,70,229,0.30);
+}
+.btn-primary:not(:disabled):hover {
+    box-shadow: 0 6px 18px rgba(79,70,229,0.38);
+}
+
+/* Laranja — rota inicial */
+.btn-outline-orange {
+    background: var(--orange-light);
+    color: var(--orange);
+    border: 1.5px solid var(--orange-border);
+    box-shadow: var(--shadow-xs);
+}
+.btn-outline-orange:not(:disabled):hover {
+    background: #fff3e8;
+    box-shadow: 0 4px 12px rgba(234,88,12,0.20);
+}
+
+/* Ghost — resetar */
+.btn-ghost {
+    background: transparent; color: var(--gray-400);
+    font-size: 0.78rem; font-weight: 500; padding: 7px 14px;
+    border: 1.5px solid var(--gray-200);
+}
+.btn-ghost:not(:disabled):hover {
+    color: var(--gray-600); background: var(--gray-100);
+    border-color: var(--gray-300);
+}
+
+/* Verde — andar pela rota */
+.btn-green {
+    background: linear-gradient(135deg, var(--green-mid), var(--green));
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(5,150,105,0.28);
+}
+.btn-green:not(:disabled):hover {
+    box-shadow: 0 6px 18px rgba(5,150,105,0.38);
+}
+
+/* Parar animação — laranja sólido */
+.btn-stop {
+    background: linear-gradient(135deg, #f97316, var(--orange));
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(234,88,12,0.30);
+}
+.btn-stop:not(:disabled):hover {
+    box-shadow: 0 6px 18px rgba(234,88,12,0.40);
+}
+
+/* Outline verde — sortear descarte */
+.btn-outline-green {
+    background: var(--green-light);
+    color: var(--green);
+    border: 1.5px solid var(--green-border);
+    box-shadow: var(--shadow-xs);
+}
+.btn-outline-green:not(:disabled):hover {
+    background: #d1fae5;
+    box-shadow: 0 4px 12px rgba(5,150,105,0.18);
+}
+
+/* Outline índigo — sortear garagem */
+.btn-outline-indigo {
+    background: var(--blue-light);
+    color: var(--indigo);
+    border: 1.5px solid var(--blue-border);
+    box-shadow: var(--shadow-xs);
+}
+.btn-outline-indigo:not(:disabled):hover {
+    background: #dbeafe;
+    box-shadow: 0 4px 12px rgba(79,70,229,0.18);
+}
+
+/* Linha dos botões de sorteio lado a lado */
+.sortear-row {
+    display: flex; gap: 8px;
+}
+.sortear-row .btn {
+    flex: 1;
+}
+
+/* Controle de velocidade */
+.velocidade-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 0;
+}
+.vel-label {
+    font-size: 0.75rem; color: var(--gray-500); font-weight: 500;
+    white-space: nowrap; min-width: 64px;
+}
+.vel-val {
+    font-size: 0.75rem; color: var(--gray-500);
+    font-family: 'JetBrains Mono', monospace;
+    min-width: 24px; text-align: right;
+}
+#velocidade {
+    flex: 1; height: 4px; accent-color: var(--green);
+    cursor: pointer;
+}
+
+/* Divisor */
+.divider { height: 1px; background: var(--gray-100); margin: 0 -16px; }
+
+/* Mensagem de status */
+.status-msg {
+    padding: 9px 12px; border-radius: var(--radius-xs);
+    font-size: 0.77rem; font-weight: 500; line-height: 1.4;
+    border-left: 3px solid;
+}
+.status-msg.sucesso {
+    background: var(--green-light); color: #065f46;
+    border-color: var(--green);
+}
+.status-msg.erro {
+    background: var(--red-light); color: #991b1b;
+    border-color: var(--red);
+}
+.status-msg.info {
+    background: var(--blue-light); color: #1e40af;
+    border-color: var(--blue);
+}
+
+/* ============================================================
+   RESULTADOS
+   ============================================================ */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.stat-box {
+    border-radius: var(--radius-xs);
+    padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 2px;
+    border: 1px solid transparent;
+}
+
+/* Cada stat com uma cor diferente */
+.stat-box:nth-child(1) {
+    background: var(--orange-light);
+    border-color: var(--orange-border);
+}
+.stat-box:nth-child(1) .stat-label { color: #9a3412; }
+.stat-box:nth-child(1) .stat-value { color: var(--orange); }
+
+.stat-box:nth-child(2) {
+    background: var(--blue-light);
+    border-color: var(--blue-border);
+}
+.stat-box:nth-child(2) .stat-label { color: #1e40af; }
+.stat-box:nth-child(2) .stat-value { color: var(--blue); }
+
+.stat-box:nth-child(3) {
+    background: #f5f3ff;
+    border-color: #ddd6fe;
+}
+.stat-box:nth-child(3) .stat-label { color: #5b21b6; }
+.stat-box:nth-child(3) .stat-value { color: var(--indigo); }
+
+.stat-box.highlight {
+    background: var(--green-light);
+    border-color: var(--green-border);
+}
+.stat-box.highlight .stat-label { color: #065f46; }
+.stat-box.highlight .stat-value { color: var(--green-mid); }
+
+.stat-label {
+    font-size: 0.63rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.5px;
+}
+.stat-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.98rem; font-weight: 600;
+}
+.stat-value.positivo { color: var(--green-mid) !important; }
+.stat-value.neutro   { color: var(--gray-500) !important; font-size: 0.82rem !important; }
+.stat-sub { font-size: 0.62rem; color: var(--gray-500); margin-top: 1px; }
+
+/* Sequência */
+.seq-label {
+    font-size: 0.68rem; font-weight: 600; color: var(--gray-500);
+    text-transform: uppercase; letter-spacing: 0.4px;
+    margin-bottom: 6px;
+}
+.seq-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.67rem; color: var(--indigo);
+    background: #f5f3ff; border: 1px solid #ddd6fe;
+    border-radius: var(--radius-xs);
+    padding: 9px 11px;
+    line-height: 1.9; word-break: break-word;
+    max-height: 110px; overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.nota-rodape {
+    font-size: 0.65rem; color: var(--gray-500);
+    text-align: center; padding-top: 8px;
+    border-top: 1px solid var(--gray-100);
+}
+
+/* ============================================================
+   MODAL DE AJUDA
+   ============================================================ */
+.modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(15,23,42,0.45);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+    background: var(--white); border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+    width: 100%; max-width: 460px; margin: 20px;
+    overflow: hidden;
+}
+
+.modal-header {
+    padding: 20px 24px 16px;
+    background: linear-gradient(135deg, var(--indigo-dark), var(--blue));
+    display: flex; align-items: center; gap: 12px;
+}
+
+.modal-icon {
+    width: 40px; height: 40px;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.28);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; flex-shrink: 0;
+}
+
+.modal-title {
+    font-size: 0.96rem; font-weight: 700; color: #fff;
+}
+.modal-sub {
+    font-size: 0.75rem; color: rgba(255,255,255,0.65); margin-top: 2px;
+}
+
+.modal-close {
+    margin-left: auto; background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    cursor: pointer; color: rgba(255,255,255,0.8);
+    font-size: 1rem; padding: 5px 8px; border-radius: 6px;
+    transition: all 0.15s; line-height: 1;
+}
+.modal-close:hover { background: rgba(255,255,255,0.25); color: #fff; }
+
+.modal-body {
+    padding: 22px 24px 26px;
+    display: flex; flex-direction: column; gap: 16px;
+}
+
+.step { display: flex; gap: 13px; align-items: flex-start; }
+
+.step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--indigo-mid), var(--blue));
+    color: #fff; font-size: 0.76rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+    box-shadow: 0 2px 8px rgba(79,70,229,0.35);
+}
+
+.step-content { flex: 1; }
+.step-title { font-size: 0.85rem; font-weight: 700; color: var(--gray-800); margin-bottom: 4px; }
+.step-desc { font-size: 0.78rem; color: var(--gray-500); line-height: 1.55; }
+.step-desc strong { color: var(--gray-700); font-weight: 600; }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+footer {
+    margin-top: 24px;
+    font-size: 0.68rem; color: var(--gray-500);
+    text-align: center; padding: 0 24px;
+}
+
+/* ============================================================
+   LEGENDA — classes adicionais para modo VRP
+   ============================================================ */
+.legenda-rect {
+    width: 18px; height: 10px;
+    border-radius: 2px; flex-shrink: 0;
+}
+.legenda-rect.indigo   { background: #4338ca; }
+.legenda-rect.verde-esc{ background: #15803d; }
+
+.legenda-circulo.c1 { background: var(--indigo); }
+.legenda-circulo.c2 { background: #16a34a; }
+
+.legenda-linha.tracejada-laranja {
+    height: 0; border-top: 2px dashed #ea580c; background: none;
+}
+.legenda-linha.tracejada-vermelha {
+    height: 0; border-top: 2px dashed #dc2626; background: none;
+}
+.legenda-linha.solida-azul  { background: var(--indigo); }
+.legenda-linha.solida-verde { background: #22c55e; }
+
+/* ============================================================
+   VRP — painel de 2 caminhões
+   ============================================================ */
+.vrp-truck-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.vrp-truck-panel {
+    border-radius: var(--radius-xs);
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.vrp-truck-panel.c1 {
+    background: var(--blue-light);
+    border-color: var(--blue-border);
+}
+.vrp-truck-panel.c2 {
+    background: var(--green-light);
+    border-color: var(--green-border);
+}
+
+.vrp-truck-header {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 0.68rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 2px;
+}
+.vrp-truck-header.c1 { color: #1e40af; }
+.vrp-truck-header.c2 { color: #166534; }
+
+.vrp-truck-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%; flex-shrink: 0;
+}
+.vrp-truck-dot.c1 { background: var(--indigo); }
+.vrp-truck-dot.c2 { background: #16a34a; }
+
+.vrp-stat { display: flex; flex-direction: column; gap: 0; }
+.vrp-stat-label {
+    font-size: 0.58rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.4px;
+    color: var(--gray-500);
+}
+.vrp-stat-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88rem; font-weight: 600;
+}
+.vrp-truck-panel.c1 .vrp-stat-val { color: var(--indigo); }
+.vrp-truck-panel.c2 .vrp-stat-val { color: #16a34a; }
+
+/* Linha inferior — Gargalo + Melhoria */
+.vrp-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.vrp-bottom-box {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-xs);
+    padding: 8px 10px;
+    display: flex; flex-direction: column; gap: 2px;
+}
+.vrp-gargalo-val { color: var(--orange); font-size: 0.9rem; }
+
+/* ============================================================
+   SEQUÊNCIA DE VISITA
+   ============================================================ */
+.seq-row {
+    display: flex; flex-direction: column; gap: 4px;
+}
+.seq-row + .seq-row { margin-top: 10px; }
+
+.seq-label-c2 { color: #15803d; }
+
+.seq-text-green {
+    color: #15803d;
+    background: var(--green-light);
+    border-color: var(--green-border);
+}
+
+/* ============================================================
+   TOGGLE DE MODO (1 / 2 caminhões)
+   ============================================================ */
+.toggle-trucks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--gray-100);
+    border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    gap: 3px;
+}
+
+.toggle-btn {
+    padding: 7px 6px;
+    border: none;
+    border-radius: 5px;
+    font-size: 0.78rem; font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    background: transparent;
+    color: var(--gray-400);
+    transition: all 0.17s;
+    white-space: nowrap;
+}
+.toggle-btn.active {
+    background: var(--white);
+    color: var(--indigo);
+    box-shadow: var(--shadow-sm);
+}
+.toggle-btn:not(.active):hover {
+    color: var(--gray-600);
+    background: rgba(255,255,255,0.55);
+}
+.toggle-btn:disabled {
+    opacity: 0.36;
+    cursor: not-allowed;
+}
+
+/* ============================================================
+   RESPONSIVO
+   ============================================================ */
+/* Telas médias: mapa em cima (largura total), entradas + resultados embaixo */
+@media (max-width: 1180px) {
+    .main-content { grid-template-columns: 1fr 1fr; }
+    .painel-mapa  { grid-column: 1 / -1; }
+}
+/* Telas estreitas: tudo empilhado */
+@media (max-width: 760px) {
+    .main-content { grid-template-columns: 1fr; }
+    .painel-mapa  { grid-column: auto; }
+}
+@media (max-width: 640px) {
+    .topbar-sep, .topbar-alg { display: none; }
+    .main-content { padding: 14px 12px 0; }
+}

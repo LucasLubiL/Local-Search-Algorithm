@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Busca Local — Otimizador de Rota de Coleta de Lixo</title>
+<style>
+  :root{
+    --bg:#0f1720; --bg2:#16212e; --card:#1b2735; --line:#2b3a4d;
+    --txt:#e7eef6; --muted:#9fb2c6; --accent:#39d98a; --accent2:#5cc8ff;
+    --warn:#ffd166; --code-bg:#0b1119;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 700px at 75% -10%,#1d2c3d,#0f1720 60%);
+    color:var(--txt); overflow:hidden;
+  }
+  .deck{height:100vh; width:100vw; position:relative}
+
+  .slide{position:absolute; inset:0; display:none; flex-direction:column;
+    padding:30px 52px 54px; animation:fade .3s ease}
+  .slide.active{display:flex}
+  @keyframes fade{from{opacity:0; transform:translateY(10px)}to{opacity:1; transform:none}}
+
+  .head{flex:0 0 auto}
+  .body{flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center}
+  .stage{width:100%; max-width:1520px}
+
+  .kicker{color:var(--accent); font-weight:700; letter-spacing:2px; font-size:13px; text-transform:uppercase}
+  .kicker .step{color:var(--muted); font-weight:600}
+  h1{font-size:54px; line-height:1.08; margin:6px 0}
+  h2{font-size:30px; line-height:1.15; display:flex; align-items:center; gap:12px}
+  h2 .ico{font-size:28px}
+  p,li{font-size:18.5px; line-height:1.55}
+  .muted{color:var(--muted)}
+  b,strong{color:#fff}
+  .accent{color:var(--accent)} .accent2{color:var(--accent2)} .warn{color:var(--warn)}
+
+  .row{display:grid; grid-template-columns:1.55fr 1fr; gap:30px; align-items:center}
+  .row.even{grid-template-columns:1fr 1fr; align-items:stretch}
+
+  pre{background:var(--code-bg); border:1px solid var(--line); border-radius:12px;
+    padding:16px 18px; overflow:auto; max-height:70vh; box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  pre.tall{max-height:74vh}
+  code{font-family:'Consolas','SF Mono',Menlo,monospace; font-size:15px; line-height:1.55; white-space:pre}
+  pre.s code{font-size:13px} pre.xs code{font-size:11.5px; line-height:1.5} pre.xxs code{font-size:10.5px; line-height:1.45}
+  .t-com{color:#5f7385; font-style:italic}
+  .t-key{color:#ff7b9c} .t-fn{color:#5cc8ff} .t-num{color:#f7c873} .t-str{color:#39d98a}
+
+  .exp h3{font-size:21px; margin-bottom:10px; color:#fff}
+  .exp p{margin-bottom:4px}
+  .lbl{display:block; color:var(--accent); font-size:12.5px; font-weight:700;
+    letter-spacing:1.2px; text-transform:uppercase; margin:14px 0 4px}
+  .lbl.b{color:var(--accent2)} .lbl.w{color:var(--warn)}
+  .file{font-family:Consolas,monospace; font-size:13px; color:var(--muted); margin-top:14px}
+  .mono{font-family:Consolas,monospace; color:var(--accent2)}
+  ul{margin:4px 0 0 20px} li{margin:7px 0}
+  ol{margin:4px 0 0 22px} ol li{margin:8px 0}
+
+  .ana{background:#0e2a1f; border:1px solid #1d5b40; border-left:3px solid var(--accent);
+    border-radius:10px; padding:13px 16px; margin-top:14px}
+  .ana b{color:var(--accent)}
+  .card{background:linear-gradient(180deg,var(--card),var(--bg2)); border:1px solid var(--line);
+    border-radius:12px; padding:22px 24px}
+  .card.fill{height:100%}
+
+  .pill{display:inline-block; background:#102a20; border:1px solid #1d5b40; color:var(--accent);
+    padding:6px 13px; border-radius:999px; font-size:14px; font-weight:600; margin:6px 6px 0 0}
+  .pill.b{background:#0e2536; border-color:#1d5b80; color:var(--accent2)}
+  .center{text-align:center; flex-direction:column}
+  .flow{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:18px; margin:14px 0}
+  .flow .step{background:var(--bg2); border:1px solid var(--line); border-radius:9px; padding:9px 13px}
+  .flow .arr{color:var(--accent); font-weight:bold}
+
+  .steps{display:grid; grid-template-columns:1fr 1fr; gap:14px 30px}
+  .stepcard{display:flex; gap:14px; align-items:flex-start; background:var(--bg2);
+    border:1px solid var(--line); border-radius:11px; padding:13px 16px}
+  .stepcard .n{flex:0 0 34px; height:34px; border-radius:50%; background:var(--accent);
+    color:#04130c; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:17px}
+  .stepcard .n.b{background:var(--accent2)} .stepcard .n.w{background:var(--warn)}
+  .stepcard h4{font-size:17px; margin-bottom:2px}
+  .stepcard p{font-size:14.5px; color:var(--muted); line-height:1.4}
+
+  table.res{border-collapse:collapse; width:100%; font-size:17px}
+  table.res th,table.res td{border:1px solid var(--line); padding:8px 12px; text-align:left}
+  table.res th{background:var(--bg2); color:var(--accent)}
+  .big{font-size:42px; font-weight:800; color:var(--accent); line-height:1}
+
+  .footer{position:absolute; left:0; right:0; bottom:0; height:46px; display:flex; align-items:center;
+    justify-content:space-between; padding:0 24px; color:var(--muted); font-size:13px;
+    border-top:1px solid var(--line); background:rgba(11,17,25,.65)}
+  .progress{position:absolute; top:0; left:0; height:3px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .3s}
+  .nav button{background:var(--card); color:var(--txt); border:1px solid var(--line);
+    border-radius:7px; padding:5px 11px; font-size:13px; cursor:pointer; margin-left:6px}
+  .nav button:hover{border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- ===== 1 · CAPA ===== -->
+<section class="slide">
+  <div class="head"></div>
+  <div class="body center">
+    <div class="kicker">Inteligência Artificial e Computacional · Aula A — Busca Local</div>
+    <h1>Otimizador de Rota de<br>Coleta de Lixo</h1>
+    <p class="muted" style="font-size:22px; max-width:840px; margin-top:10px">
+      Aplicação de <span class="accent">Busca Local</span> para minimizar a distância que o
+      caminhão de coleta percorre no bairro <b>Vila Nova</b>.</p>
+    <div style="margin-top:20px">
+      <span class="pill">Técnica: Busca Local</span>
+      <span class="pill b">Tema: Caminhão de Coleta de Lixo</span>
+    </div>
+    <p class="muted" style="margin-top:32px; font-size:15px">Aluno: Lucas · use as setas ← →</p>
+  </div>
+</section>
+
+<!-- ===== 2 · VISÃO GERAL / FLUXO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker">Visão Geral</div>
+    <h2><span class="ico">🧭</span> Do clique até a rota otimizada — quem entra em ação</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <p class="muted" style="margin-bottom:14px">A ordem abaixo é a <b>ordem real de
+      execução</b>. Cada etapa tem, nos próximos slides, um slide de explicação e um de código.</p>
+      <div class="steps">
+        <div class="stepcard"><div class="n">1</div><div>
+          <h4>Solução Inicial</h4><p>Cria a 1ª rota (gulosa: sempre o ponto mais próximo).</p></div></div>
+        <div class="stepcard"><div class="n b">2</div><div>
+          <h4>Busca Local + Reinícios</h4><p>O maestro: roda o Hill Climbing várias vezes e guarda a melhor rota.</p></div></div>
+        <div class="stepcard"><div class="n">3</div><div>
+          <h4>Hill Climbing</h4><p>Melhora a rota testando mudanças até não dar mais (ótimo local).</p></div></div>
+        <div class="stepcard"><div class="n">4</div><div>
+          <h4>Operador 2-opt</h4><p>A "mudancinha": inverte um trecho da rota para gerar um vizinho.</p></div></div>
+        <div class="stepcard"><div class="n">5</div><div>
+          <h4>Função Objetivo</h4><p>A régua: mede a distância total de uma rota.</p></div></div>
+        <div class="stepcard"><div class="n">6</div><div>
+          <h4>Dijkstra</h4><p>Distância real pelas ruas entre dois pontos (não linha reta).</p></div></div>
+        <div class="stepcard" style="grid-column:1 / span 2"><div class="n w">7</div><div>
+          <h4>VRP — 2 caminhões</h4><p>Mesma ideia em 2 níveis: divide os pontos entre os caminhões e otimiza a rota de cada um, minimizando o gargalo.</p></div></div>
+      </div>
+      <div class="flow" style="justify-content:center; margin-top:18px; font-size:16px">
+        <span class="step">Busca Local</span><span class="arr">→</span>
+        <span class="step">Hill Climbing</span><span class="arr">→</span>
+        <span class="step">2-opt</span><span class="arr">+</span>
+        <span class="step">Função Objetivo</span><span class="arr">→</span>
+        <span class="step">Dijkstra</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 3 · SOLUÇÃO INICIAL — EXPLICAÇÃO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 1</span> · Solução Inicial</div>
+    <h2><span class="ico">🟢</span> O primeiro "chute" de rota</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row even">
+        <div class="card fill exp">
+          <h3>O que é</h3>
+          <p>A Busca Local <b>melhora</b> uma rota — então alguém precisa criar a
+          <b>primeira rota</b>. Duas formas:</p>
+          <ul>
+            <li><b class="accent">Gulosa:</b> saio da garagem e vou sempre ao ponto mais
+            perto que ainda não visitei.</li>
+            <li><b class="accent2">Aleatória:</b> embaralho a ordem dos pontos sem pensar.</li>
+          </ul>
+          <div class="ana">🚛 <b>Analogia:</b> é o motorista fazendo um primeiro rascunho da
+          rota antes de tentar melhorá-la.</div>
+        </div>
+        <div class="card fill exp">
+          <h3>Por que e quando</h3>
+          <span class="lbl">❓ Por que é usada</span>
+          <p>Não dá pra "melhorar" o nada — a busca precisa de um ponto de partida.</p>
+          <span class="lbl b">⏱️ Quando é usada</span>
+          <p>A <b>gulosa</b> gera a rota inicial que aparece na tela e a 1ª tentativa da
+          otimização. A <b>aleatória</b> é usada a cada <b>reinício</b>.</p>
+          <span class="lbl w">🎯 Resultado</span>
+          <p>Uma lista com a ordem dos pontos — a entrada para todas as próximas etapas.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 4 · SOLUÇÃO INICIAL — CÓDIGO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 1</span> · Solução Inicial · Código</div>
+    <h2><span class="ico">🟢</span> Solução Inicial — o código</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row">
+        <pre class="s"><code>// Heurística gulosa (Vizinho Mais Próximo).
+function gerarRotaVizinhoMaisProximo(pontos: Ponto[], depot?: Ponto): number[] {
+    var n = pontos.length;
+    var visitado = [];
+    for (var i = 0; i &lt; n; i++) visitado.push(false);
+
+    var rota = [];
+    var atual = depot || pontos[0];
+
+    for (var k = 0; k &lt; n; k++) {
+        var melhorIdx = -1, melhorDist = Infinity;
+        for (var j = 0; j &lt; n; j++) {
+            if (!visitado[j]) {
+                var d = distanciaReal(atual, pontos[j]);
+                if (d &lt; melhorDist) { melhorDist = d; melhorIdx = j; }
+            }
+        }
+        visitado[melhorIdx] = true;
+        rota.push(melhorIdx);
+        atual = pontos[melhorIdx];
+    }
+
+    return rota;
+}
+
+// Permutação aleatória dos índices (Fisher-Yates) — para os reinícios.
+function gerarRotaAleatoria(numPontos: number): number[] {
+    var rota = [];
+    for (var i = 0; i &lt; numPontos; i++) rota.push(i);
+    for (var i = numPontos - 1; i &gt; 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = rota[i]; rota[i] = rota[j]; rota[j] = tmp;
+    }
+    return rota;
+}</code></pre>
+        <div class="exp">
+          <h3>Como o código funciona</h3>
+          <ol>
+            <li>marca todos os pontos como <b>não visitados</b> e começa na garagem;</li>
+            <li>o laço interno acha o ponto <b>mais próximo</b> ainda não visitado;</li>
+            <li>anda até ele, marca como visitado e <b>repete</b> até acabar os pontos;</li>
+            <li>a versão <b>aleatória</b> embaralha a lista (Fisher-Yates).</li>
+          </ol>
+          <span class="lbl w">🎯 Devolve</span>
+          <p>Um vetor com a ordem de visita, ex.: <span class="mono">[3, 0, 5, 1, ...]</span></p>
+          <span class="file">arquivo: solucao_inicial.ts</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 5 · BUSCA LOCAL — EXPLICAÇÃO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 2</span> · Busca Local</div>
+    <h2><span class="ico">⭐</span> Busca Local — o maestro</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row even">
+        <div class="card fill exp">
+          <h3>O que é</h3>
+          <p>É a função <b>principal</b>, que junta todas as peças e devolve a rota
+          otimizada. A ideia da Busca Local: <b>pegar uma rota e melhorá-la aos poucos</b>.</p>
+          <p style="margin-top:8px">Aqui ela faz isso com <b>Reinícios Aleatórios</b>: roda o
+          Hill Climbing várias vezes, cada uma de uma partida diferente, e fica com a
+          <b class="accent">melhor de todas</b>.</p>
+          <div class="ana">🚛 <b>Analogia:</b> o motorista tenta planejar a rota várias
+          vezes começando de jeitos diferentes e escolhe o melhor plano.</div>
+        </div>
+        <div class="card fill exp">
+          <h3>Por que e quando</h3>
+          <span class="lbl">❓ Por que existe</span>
+          <p>Um Hill Climbing só pode ficar preso numa rota "boa mas não ótima". Repetir de
+          vários pontos de partida <b>aumenta a chance</b> de achar a melhor.</p>
+          <span class="lbl b">⏱️ Quando é chamada</span>
+          <p>Ao clicar em <b>"Otimizar Rota"</b> (modo 1 caminhão).</p>
+          <span class="lbl w">🎯 Resultado</span>
+          <p>A <b>rota otimizada</b> que aparece na tela.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 6 · BUSCA LOCAL — CÓDIGO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 2</span> · Busca Local · Código</div>
+    <h2><span class="ico">⭐</span> Busca Local + Reinícios — o código</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row">
+        <pre class="xs"><code>function executarBuscaLocal(pontos: Ponto[], maxIteracoes: number,
+        rotaDePartida?: number[] | null, depot?: Ponto,
+        descarte?: Ponto, numReinicios?: number): ResultadoBusca {
+    var n = pontos.length;
+    var reinicios = (numReinicios == null) ? NUM_REINICIOS : numReinicios;
+    var itersRodada = Math.max(1, maxIteracoes);
+
+    // PASSO 1 — 1ª rodada: parte da rota greedy (boa partida)
+    var rotaPartida = rotaDePartida ? rotaDePartida.slice() : gerarRotaAleatoria(n);
+    var r0 = _hillClimbingRodada(rotaPartida, pontos, itersRodada, depot, descarte);
+    var melhorRota = r0.melhorRota;
+    var melhorDist = r0.melhorDist;
+    var totalIters = r0.iteracoes;
+
+    // PASSO 2 — REINÍCIOS ALEATÓRIOS
+    for (var k = 0; k &lt; reinicios; k++) {
+        var rotaRand = gerarRotaAleatoria(n);
+        var rk = _hillClimbingRodada(rotaRand, pontos, itersRodada, depot, descarte);
+        totalIters += rk.iteracoes;
+
+        if (rk.melhorDist &lt; melhorDist) {
+            melhorRota = rk.melhorRota.slice();
+            melhorDist = rk.melhorDist;
+        }
+    }
+
+    // PASSO 3 — retorna a melhor solução de todas as rodadas
+    return {
+        melhorRota:      melhorRota,
+        melhorDistancia: melhorDist,
+        iteracoes:       totalIters
+    };
+}</code></pre>
+        <div class="exp">
+          <h3>Como o código funciona</h3>
+          <ol>
+            <li><b>PASSO 1:</b> roda o Hill Climbing na rota gulosa;</li>
+            <li><b>PASSO 2:</b> o <span class="mono">for</span> gera uma rota
+            <b>aleatória</b> e roda o Hill Climbing de novo;</li>
+            <li>o <span class="mono">if</span> só troca a resposta se a nova rota for
+            <b class="accent">mais curta</b>;</li>
+            <li><b>PASSO 3:</b> devolve a <b>melhor rota</b> encontrada.</li>
+          </ol>
+          <span class="lbl b">⏱️ Campos da tela</span>
+          <p><b>Iterações</b> = teto por rodada · <b>Reinícios</b> = quantas tentativas extras.</p>
+          <span class="file">arquivo: busca_local.ts</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 7 · HILL CLIMBING — EXPLICAÇÃO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 3</span> · Hill Climbing</div>
+    <h2><span class="ico">⛰️</span> Hill Climbing — o coração da melhoria</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row even">
+        <div class="card fill exp">
+          <h3>O que é</h3>
+          <p>"Subida de encosta": pega a rota atual, testa <b>todas as mudanças</b>
+          possíveis (2-opt) e <b class="accent">adota qualquer uma que deixe a rota mais
+          curta</b>. Repete até nenhuma mudança melhorar mais.</p>
+          <p style="margin-top:8px">Quando trava, chegou a um <b class="warn">ótimo
+          local</b> — a melhor rota daquela vizinhança.</p>
+          <div class="ana">🚛 <b>Analogia:</b> o motorista vai ajustando a rota
+          ("e se eu inverter esse trecho?") e só mantém os ajustes que economizam caminho.</div>
+        </div>
+        <div class="card fill exp">
+          <h3>Por que e quando</h3>
+          <span class="lbl">❓ Por que existe</span>
+          <p>É o passo que <b>de fato reduz a distância</b>. Sem ele, a rota nunca melhora.</p>
+          <span class="lbl b">⏱️ Quando é chamado</span>
+          <p>Pela Busca Local, em <b>cada rodada</b> (partida gulosa + cada reinício). O VRP
+          também o usa.</p>
+          <span class="lbl w">🔧 O que ele usa</span>
+          <p>O <b>2-opt</b> (gerar vizinho) e a <b>Função Objetivo</b> (medir).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 8 · HILL CLIMBING — CÓDIGO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 3</span> · Hill Climbing · Código</div>
+    <h2><span class="ico">⛰️</span> Hill Climbing — o código</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row">
+        <pre class="xs"><code>function _hillClimbingRodada(rotaInicio: number[], pontos: Ponto[],
+        maxIter: number, depot?: Ponto, descarte?: Ponto): ResultadoRodada {
+    var n = pontos.length;
+    var rotaAtual = rotaInicio.slice();
+    var distAtual = calcularDistanciaTotal(rotaAtual, pontos, depot, descarte);
+    var melhorRota = rotaAtual.slice();
+    var melhorDist = distAtual;
+    var iteracoes  = 0;
+    var melhoriaEncontrada = true;
+
+    // Loop principal: continua enquanto houver melhoria
+    while (melhoriaEncontrada &amp;&amp; iteracoes &lt; maxIter) {
+        melhoriaEncontrada = false;
+
+        for (var i = -1; i &lt; n - 1; i++) {
+            for (var j = i + 2; j &lt; n; j++) {
+
+                var rotaViz = aplicar2opt(rotaAtual, i, j);
+                var distViz = calcularDistanciaTotal(rotaViz, pontos, depot, descarte);
+
+                // só aceita vizinho SE for estritamente melhor
+                if (distViz &lt; distAtual) {
+                    rotaAtual = rotaViz;
+                    distAtual = distViz;
+                    melhoriaEncontrada = true;
+
+                    if (distAtual &lt; melhorDist) {
+                        melhorRota = rotaAtual.slice();
+                        melhorDist = distAtual;
+                    }
+                }
+            }
+        }
+
+        iteracoes++;
+    }
+
+    return { melhorRota: melhorRota, melhorDist: melhorDist, iteracoes: iteracoes };
+}</code></pre>
+        <div class="exp">
+          <h3>Como o código funciona</h3>
+          <ol>
+            <li>os dois <span class="mono">for</span> geram <b>todos os vizinhos</b> 2-opt;</li>
+            <li><span class="mono">aplicar2opt</span> cria o vizinho e
+            <span class="mono">calcularDistanciaTotal</span> mede;</li>
+            <li>o <span class="mono">if (distViz &lt; distAtual)</span> adota a rota
+            <b class="accent">só se for melhor</b>;</li>
+            <li>o <span class="mono">while</span> repete até uma varredura inteira não achar
+            melhora = <b class="warn">ótimo local</b>.</li>
+          </ol>
+          <span class="lbl b">⏱️ maxIter</span>
+          <p>É o campo <b>Iterações</b> — limite de varreduras.</p>
+          <span class="file">arquivo: hill_climbing.ts</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 9 · 2-OPT — EXPLICAÇÃO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 4</span> · Operador 2-opt</div>
+    <h2><span class="ico">🔁</span> 2-opt — a "mudancinha" na rota</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row even">
+        <div class="card fill exp">
+          <h3>O que é</h3>
+          <p>É a forma de gerar um <b>vizinho</b> de uma rota: <b>pega um trecho e inverte a
+          ordem dele</b>.</p>
+          <div class="flow" style="font-family:Consolas,monospace; font-size:17px">
+            <span class="step">[A, B, C, D, E]</span><span class="arr">→</span>
+            <span class="step">[A, <b class="accent">D, C, B</b>, E]</span>
+          </div>
+          <p>Inverter um trecho geralmente <b>desfaz cruzamentos</b> da rota — e rota sem
+          cruzamento costuma ser mais curta.</p>
+          <div class="ana">🚛 <b>Analogia:</b> "em vez de ir A→B→C→D, e se eu fizer
+          A→D→C→B?" — testa virar a ordem de um pedaço do caminho.</div>
+        </div>
+        <div class="card fill exp">
+          <h3>Por que e quando</h3>
+          <span class="lbl">❓ Por que existe</span>
+          <p>É o <b>operador de vizinhança</b>: a maneira de "andar" de uma rota para uma
+          rota parecida. Sem ele, o Hill Climbing não teria o que testar.</p>
+          <span class="lbl b">⏱️ Quando é chamado</span>
+          <p>Pelo Hill Climbing, <b>uma vez para cada par (i, j)</b> — ou seja, para cada
+          vizinho possível.</p>
+          <span class="lbl w">🎯 Resultado</span>
+          <p>Uma nova rota (vizinha) para ser medida.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 10 · 2-OPT — CÓDIGO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 4</span> · Operador 2-opt · Código</div>
+    <h2><span class="ico">🔁</span> 2-opt — o código</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row">
+        <pre><code>function aplicar2opt(rota: number[], i: number, j: number): number[] {
+    var nova = rota.slice(); // cópia — nunca modifica a rota original
+    var esq = i + 1, dir = j;
+    while (esq &lt; dir) {
+        var tmp = nova[esq]; nova[esq] = nova[dir]; nova[dir] = tmp;
+        esq++; dir--;
+    }
+    return nova;
+}</code></pre>
+        <div class="exp">
+          <h3>Como o código funciona</h3>
+          <ol>
+            <li><span class="mono">rota.slice()</span> faz uma <b>cópia</b>, pra não estragar
+            a rota original;</li>
+            <li><span class="mono">esq</span> e <span class="mono">dir</span> são as pontas do
+            trecho;</li>
+            <li>o <span class="mono">while</span> <b>troca as pontas</b> e caminha para o
+            centro — isso <b class="accent">inverte o trecho</b>;</li>
+            <li>devolve a rota vizinha.</li>
+          </ol>
+          <span class="lbl b">💡 Detalhe</span>
+          <p>É uma operação simples e rápida — só copia e inverte um pedaço do vetor.</p>
+          <span class="file">arquivo: operador_2opt.ts</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 11 · FUNÇÃO OBJETIVO — EXPLICAÇÃO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 5</span> · Função Objetivo</div>
+    <h2><span class="ico">🎯</span> Função Objetivo — a régua que mede a rota</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row even">
+        <div class="card fill exp">
+          <h3>O que é</h3>
+          <p>É o que dá a <b>"nota"</b> de uma rota: a <b class="accent">distância total</b>
+          que o caminhão percorre nela.</p>
+          <div class="flow" style="font-size:17px">
+            <span class="step">🏠 Garagem</span><span class="arr">→</span>
+            <span class="step">📍 pontos</span><span class="arr">→</span>
+            <span class="step">🗑️ Aterro</span>
+          </div>
+          <p>Quanto <b>menor</b> a distância, melhor a rota. É exatamente esse número que o
+          Hill Climbing tenta diminuir.</p>
+          <div class="ana">🚛 <b>Analogia:</b> é o "hodômetro" — diz quantos km aquela rota
+          daria no total.</div>
+        </div>
+        <div class="card fill exp">
+          <h3>Por que e quando</h3>
+          <span class="lbl">❓ Por que existe</span>
+          <p>Sem uma medida, o algoritmo <b>não saberia</b> qual rota é melhor que qual.</p>
+          <span class="lbl b">⏱️ Quando é chamada</span>
+          <p>Pelo Hill Climbing, para <b>medir cada vizinho</b> — milhares de vezes por
+          otimização.</p>
+          <span class="lbl w">🔧 O que ela usa</span>
+          <p>O <b>Dijkstra</b>, para a distância de cada trecho ser a real (pelas ruas).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 12 · FUNÇÃO OBJETIVO — CÓDIGO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 5</span> · Função Objetivo · Código</div>
+    <h2><span class="ico">🎯</span> Função Objetivo — o código</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row">
+        <pre class="s"><code>function calcularDistanciaTotal(rota: number[], pontos: Ponto[],
+        depot?: Ponto, descarte?: Ponto): number {
+    var total = 0;
+    var n = rota.length;
+    var fim = descarte || depot; // termina no aterro, ou na garagem se não há aterro
+
+    if (depot) {
+        total += distanciaReal(depot, pontos[rota[0]]);
+        for (var i = 0; i &lt; n - 1; i++) {
+            total += distanciaReal(pontos[rota[i]], pontos[rota[i + 1]]);
+        }
+        total += distanciaReal(pontos[rota[n - 1]], fim);
+    } else {
+        for (var i = 0; i &lt; n - 1; i++) {
+            total += distanciaReal(pontos[rota[i]], pontos[rota[i + 1]]);
+        }
+        total += distanciaReal(pontos[rota[n - 1]], pontos[rota[0]]);
+    }
+
+    return total;
+}</code></pre>
+        <div class="exp">
+          <h3>Como o código funciona</h3>
+          <ol>
+            <li>com garagem: soma <b>garagem → 1º ponto</b>, depois <b>ponto a ponto</b>, e
+            <b>último ponto → aterro</b>;</li>
+            <li>sem garagem (else): trata como ciclo fechado (volta ao 1º ponto);</li>
+            <li>devolve o <b class="accent">total</b>.</li>
+          </ol>
+          <span class="lbl b">🔧 distanciaReal</span>
+          <p>Cada trecho é medido pelo <b>Dijkstra</b> (próxima etapa) — distância pelas ruas.</p>
+          <span class="file">arquivo: funcao_objetivo.ts</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 13 · DIJKSTRA — EXPLICAÇÃO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 6</span> · Dijkstra</div>
+    <h2><span class="ico">🗺️</span> Dijkstra — a distância de verdade</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row even">
+        <div class="card fill exp">
+          <h3>O que é</h3>
+          <p>As ruas do bairro formam um <b>grafo</b> (esquinas = nós, ruas = ligações).
+          O <b class="accent">Dijkstra</b> é o algoritmo clássico que acha o
+          <b>menor caminho</b> entre dois pontos nesse grafo.</p>
+          <p style="margin-top:8px"><span class="mono">distanciaReal</span> usa o Dijkstra
+          (via <span class="mono">caminhoEntrePontos</span>) e soma o comprimento do caminho.</p>
+          <div class="ana">🚛 <b>Analogia:</b> é o "GPS" — em vez de medir em linha reta, ele
+          calcula quanto o caminhão dirige <b>pelas ruas</b> de um ponto a outro.</div>
+        </div>
+        <div class="card fill exp">
+          <h3>Por que e quando</h3>
+          <span class="lbl">❓ Por que existe</span>
+          <p>O caminhão não voa em linha reta. Usar a distância <b>real</b> faz a rota
+          otimizada bater com o que ele de fato percorre.</p>
+          <span class="lbl b">⏱️ Quando é chamado</span>
+          <p>Pela Função Objetivo, para <b>cada trecho</b> de cada rota avaliada.</p>
+          <span class="lbl w">🎯 Resultado</span>
+          <p>A distância entre dois pontos pelas ruas.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 14 · DIJKSTRA — CÓDIGO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 6</span> · Dijkstra · Código</div>
+    <h2><span class="ico">🗺️</span> Dijkstra — o código</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row">
+        <pre><code>// Distância real entre dois pontos, percorrendo as ruas.
+function distanciaReal(A, B) {
+    var c = caminhoEntrePontos(A, B), t = 0; // Dijkstra: menor caminho pelas ruas
+    for (var i = 0; i &lt; c.length - 1; i++) {
+        var dx = c[i+1].x - c[i].x, dy = c[i+1].y - c[i].y;
+        t += Math.sqrt(dx*dx + dy*dy);       // soma o comprimento de cada trecho
+    }
+    return t;
+}</code></pre>
+        <div class="exp">
+          <h3>Como o código funciona</h3>
+          <ol>
+            <li><span class="mono">caminhoEntrePontos(A, B)</span> roda o <b>Dijkstra</b> e
+            devolve a sequência de esquinas do menor caminho;</li>
+            <li>o <span class="mono">for</span> percorre esse caminho somando o
+            <b>comprimento de cada trecho</b> (Pitágoras);</li>
+            <li>devolve a <b class="accent">distância total real</b> entre A e B.</li>
+          </ol>
+          <span class="lbl b">💡 Por isso importa</span>
+          <p>Toda a otimização se baseia nesse número — ele é a "verdade" do mapa.</p>
+          <span class="file">arquivo: mapa.ts</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 15 · VRP — EXPLICAÇÃO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 7</span> · VRP (2 caminhões)</div>
+    <h2><span class="ico">🚛🚛</span> VRP — a mesma técnica com 2 caminhões</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row even">
+        <div class="card fill exp">
+          <h3>O que é</h3>
+          <p>Com 2 caminhões surge uma decisão a mais: <b>quais pontos cada caminhão
+          coleta</b>. A Busca Local passa a trabalhar em <b>dois níveis</b>:</p>
+          <ul>
+            <li><b class="accent">Externo:</b> move/troca pontos entre os caminhões;</li>
+            <li><b class="accent2">Interno:</b> otimiza a rota de cada um com o
+            <b>mesmo Hill Climbing</b>.</li>
+          </ul>
+          <div class="ana">🚛🚛 <b>Analogia:</b> dois motoristas dividindo os bairros —
+          queremos que <b>nenhum dos dois</b> fique sobrecarregado.</div>
+        </div>
+        <div class="card fill exp">
+          <h3>Por que e quando</h3>
+          <span class="lbl">❓ Objetivo</span>
+          <p>Minimizar o <b>gargalo</b> = <span class="mono">max(dist1, dist2)</span>, ou
+          seja, o tempo do <b>caminhão mais lento</b> (é ele que define quando a coleta
+          termina).</p>
+          <span class="lbl b">⏱️ Quando é chamado</span>
+          <p>Ao clicar "Otimizar Rota" com <b>2 caminhões</b>.</p>
+          <span class="lbl w">💡 Detalhe</span>
+          <p>Um caminhão pode <b>subir</b> de distância enquanto o gargalo <b>cai</b> — é o
+          reequilíbrio entre os dois.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 16 · VRP — CÓDIGO 1/2 (nível externo) ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 7</span> · VRP · Código (1/2) — nível externo</div>
+    <h2><span class="ico">🚛🚛</span> VRP — busca na partição (move/troca pontos)</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row">
+        <pre class="xxs tall"><code>// NÍVEL EXTERNO: Hill Climbing sobre a partição — move/troca pontos
+// entre os caminhões enquanto o gargalo max(dist1, dist2) diminuir.
+function _vrpRodada(g1Ini: number[], g2Ini: number[], pontos: Ponto[],
+        maxIter: number, depot: Ponto, descarte: Ponto): ResultadoVRP {
+    var itersInner = Math.max(1, maxIter);
+    var g1 = g1Ini.slice(), g2 = g2Ini.slice();
+    var melhorEv  = _avaliarParticao(g1, g2, pontos, itersInner, depot, descarte);
+    var melhorObj = Math.max(melhorEv.dist1, melhorEv.dist2);
+    var totalIters = 0, melhoria = true;
+
+    while (melhoria) {
+        melhoria = false;
+
+        // Mover ponto do caminhão 1 -> caminhão 2
+        for (var i = 0; i &lt; g1.length &amp;&amp; !melhoria; i++) {
+            if (g1.length &lt;= 1) break; // não deixa um caminhão sem pontos
+            var nG1 = g1.filter(function(_, k){ return k !== i; });
+            var nG2 = g2.concat([g1[i]]);
+            var ev  = _avaliarParticao(nG1, nG2, pontos, itersInner, depot, descarte);
+            totalIters++;
+            if (Math.max(ev.dist1, ev.dist2) &lt; melhorObj - 0.5) {
+                g1 = nG1; g2 = nG2; melhorEv = ev;
+                melhorObj = Math.max(ev.dist1, ev.dist2); melhoria = true;
+            }
+        }
+
+        // Mover ponto do caminhão 2 -> caminhão 1
+        for (var i = 0; i &lt; g2.length &amp;&amp; !melhoria; i++) {
+            if (g2.length &lt;= 1) break;
+            var nG1 = g1.concat([g2[i]]);
+            var nG2 = g2.filter(function(_, k){ return k !== i; });
+            var ev  = _avaliarParticao(nG1, nG2, pontos, itersInner, depot, descarte);
+            totalIters++;
+            if (Math.max(ev.dist1, ev.dist2) &lt; melhorObj - 0.5) {
+                g1 = nG1; g2 = nG2; melhorEv = ev;
+                melhorObj = Math.max(ev.dist1, ev.dist2); melhoria = true;
+            }
+        }
+
+        // Trocar um ponto entre os caminhões
+        for (var i = 0; i &lt; g1.length &amp;&amp; !melhoria; i++) {
+            for (var j = 0; j &lt; g2.length &amp;&amp; !melhoria; j++) {
+                var nG1 = g1.slice(); nG1[i] = g2[j];
+                var nG2 = g2.slice(); nG2[j] = g1[i];
+                var ev  = _avaliarParticao(nG1, nG2, pontos, itersInner, depot, descarte);
+                totalIters++;
+                if (Math.max(ev.dist1, ev.dist2) &lt; melhorObj - 0.5) {
+                    g1 = nG1; g2 = nG2; melhorEv = ev;
+                    melhorObj = Math.max(ev.dist1, ev.dist2); melhoria = true;
+                }
+            }
+        }
+    }
+
+    return {
+        rota1: melhorEv.rota1, rota2: melhorEv.rota2,
+        dist1: melhorEv.dist1, dist2: melhorEv.dist2,
+        iteracoes: totalIters
+    };
+}</code></pre>
+        <div class="exp">
+          <h3>Como o código funciona</h3>
+          <p>É um Hill Climbing sobre a <b>partição</b> (quem coleta o quê). Os 3 vizinhos:</p>
+          <ol>
+            <li><b>mover</b> um ponto do caminhão 1 → 2;</li>
+            <li><b>mover</b> um ponto do caminhão 2 → 1;</li>
+            <li><b>trocar</b> um ponto entre os dois.</li>
+          </ol>
+          <p style="margin-top:8px">Aceita a mudança <b class="accent">só se o gargalo</b>
+          <span class="mono">max(dist1,dist2)</span> diminuir. Repete até nada melhorar.</p>
+          <span class="lbl b">🔧 Avaliar partição</span>
+          <p>Cada candidata é medida por <span class="mono">_avaliarParticao</span> (slide
+          seguinte).</p>
+          <span class="file">arquivo: vrp.ts</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 17 · VRP — CÓDIGO 2/2 (nível interno + reinícios) ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker"><span class="step">Etapa 7</span> · VRP · Código (2/2) — nível interno + reinícios</div>
+    <h2><span class="ico">🚛🚛</span> VRP — avaliar partição e reinícios</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row">
+        <pre class="xs tall"><code>// NÍVEL INTERNO: otimiza a rota de cada caminhão (mesmo Hill Climbing 2-opt).
+function _avaliarParticao(grupo1: number[], grupo2: number[], pontos: Ponto[],
+        itersInner: number, depot: Ponto, descarte: Ponto): ParticaoVRP {
+    function otimizar(grupo: number[]) {
+        if (grupo.length === 0) return { rota: [], dist: 0 };
+        var sub  = grupo.map(function(i) { return pontos[i]; });
+        var init = gerarRotaVizinhoMaisProximo(sub, depot);
+        var res  = _hillClimbingRodada(init, sub, itersInner, depot, descarte);
+        return {
+            rota: res.melhorRota.map(function(li) { return grupo[li]; }),
+            dist: res.melhorDist
+        };
+    }
+    var r1 = otimizar(grupo1), r2 = otimizar(grupo2);
+    return { rota1: r1.rota, rota2: r2.rota, dist1: r1.dist, dist2: r2.dist };
+}
+
+// VRP com Reinícios Aleatórios. Objetivo: minimizar max(dist1, dist2).
+function executarBuscaLocalVRP(pontos: Ponto[], maxIteracoes: number,
+        depot: Ponto, descarte: Ponto, numReinicios?: number): ResultadoVRP {
+    var n    = pontos.length;
+    var meio = Math.ceil(n / 2);
+    var reinicios   = (numReinicios == null) ? NUM_REINICIOS : numReinicios;
+    var itersRodada = Math.max(1, maxIteracoes);
+
+    // 1ª partida: ordem do Vizinho Mais Próximo dividida ao meio
+    var ord    = gerarRotaVizinhoMaisProximo(pontos, depot);
+    var melhor = _vrpRodada(ord.slice(0, meio), ord.slice(meio), pontos, itersRodada, depot, descarte);
+    var melhorObj  = Math.max(melhor.dist1, melhor.dist2);
+    var totalIters = melhor.iteracoes;
+
+    // Reinícios aleatórios: nova partição embaralhada a cada vez
+    for (var k = 0; k &lt; reinicios; k++) {
+        var perm = gerarRotaAleatoria(n);
+        var rk = _vrpRodada(perm.slice(0, meio), perm.slice(meio), pontos, itersRodada, depot, descarte);
+        totalIters += rk.iteracoes;
+        if (Math.max(rk.dist1, rk.dist2) &lt; melhorObj) {
+            melhor = rk; melhorObj = Math.max(rk.dist1, rk.dist2);
+        }
+    }
+
+    return {
+        rota1: melhor.rota1, rota2: melhor.rota2,
+        dist1: melhor.dist1, dist2: melhor.dist2,
+        iteracoes: totalIters
+    };
+}</code></pre>
+        <div class="exp">
+          <h3>Como o código funciona</h3>
+          <p><b class="accent2">_avaliarParticao</b> (nível interno): para cada caminhão,
+          gera a rota gulosa e roda o <b>mesmo Hill Climbing 2-opt</b>; devolve a distância
+          de cada um.</p>
+          <p style="margin-top:8px"><b class="accent">executarBuscaLocalVRP</b>: faz a 1ª
+          partida (ordem gulosa dividida ao meio) e depois os <b>reinícios</b> (partições
+          embaralhadas), guardando a de menor gargalo.</p>
+          <span class="lbl w">♻️ Reaproveita</span>
+          <p>Nenhum algoritmo novo — reusa Hill Climbing, 2-opt, função objetivo e solução
+          inicial.</p>
+          <span class="file">arquivo: vrp.ts</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 18 · RESULTADOS + CONCLUSÃO ===== -->
+<section class="slide">
+  <div class="head">
+    <div class="kicker">Validação & Conclusão</div>
+    <h2><span class="ico">📊</span> Resultados dos testes</h2>
+  </div>
+  <div class="body">
+    <div class="stage">
+      <div class="row even">
+        <div class="exp">
+          <h3>O efeito de cada campo</h3>
+          <table class="res" style="margin-bottom:14px">
+            <tr><th>Iterações</th><th>Distância média</th></tr>
+            <tr><td>sem otimizar</td><td>3333</td></tr>
+            <tr><td>1 → 2 → 3</td><td>2959 → 2932 → <span class="accent">2929</span></td></tr>
+          </table>
+          <table class="res">
+            <tr><th>Reinícios</th><th>Distância média</th></tr>
+            <tr><td>0 → 5 → 10</td><td>2929 → 2878 → <span class="accent">2862</span></td></tr>
+          </table>
+          <p class="muted" style="margin-top:12px; font-size:15px">As <b>iterações</b>
+          melhoram a rota até convergir num ótimo local; mais <b>reinícios</b> → rota
+          ainda melhor.</p>
+        </div>
+        <div class="card fill exp">
+          <h3>Conclusão</h3>
+          <p>A <b class="accent">Busca Local</b> (Hill Climbing + 2-opt + Reinícios) reduz
+          bastante a distância da rota do caminhão de coleta, partindo de uma rota qualquer
+          e melhorando-a passo a passo.</p>
+          <p style="margin-top:10px">A mesma técnica se estende para
+          <b class="accent2">2 caminhões (VRP)</b>, equilibrando a carga entre eles para
+          diminuir o gargalo.</p>
+          <div style="margin-top:16px">
+            <span class="pill">Hill Climbing</span>
+            <span class="pill">2-opt</span>
+            <span class="pill">Reinícios</span>
+            <span class="pill b">Dijkstra</span>
+            <span class="pill b">VRP</span>
+          </div>
+          <p class="muted" style="margin-top:18px; font-size:16px">Obrigado!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="progress" id="progress"></div>
+<div class="footer">
+  <span>Busca Local · Coleta de Lixo · Bairro Vila Nova</span>
+  <span><span id="cur">1</span> / <span id="tot">18</span></span>
+  <span class="nav">
+    <button onclick="go(-1)">‹ Anterior</button>
+    <button onclick="go(1)">Próximo ›</button>
+  </span>
+</div>
+
+<script>
+// realce de sintaxe simples
+(function(){
+  var KW = /\b(function|var|let|const|return|for|while|if|else|new|true|false|null|Infinity|Math|break)\b/g;
+  document.querySelectorAll('pre code').forEach(function(el){
+    var out = el.innerHTML.split('\n').map(function(line){
+      var ci = line.indexOf('//');
+      var code = ci>=0 ? line.slice(0,ci) : line;
+      var com  = ci>=0 ? line.slice(ci)  : '';
+      code = code
+        .replace(/('[^']*?')/g, '<span class="t-str">$1</span>')
+        .replace(KW, '<span class="t-key">$&</span>')
+        .replace(/\b(\d+\.?\d*)\b/g, '<span class="t-num">$1</span>')
+        .replace(/\b([a-zA-Z_]\w*)\s*\(/g, '<span class="t-fn">$1</span>(');
+      if (com) com = '<span class="t-com">'+com+'</span>';
+      return code + com;
+    });
+    el.innerHTML = out.join('\n');
+  });
+})();
+
+// navegação
+var slides = document.querySelectorAll('.slide');
+var idx = 0;
+document.getElementById('tot').textContent = slides.length;
+function render(){
+  slides.forEach(function(s,i){ s.classList.toggle('active', i===idx); });
+  document.getElementById('cur').textContent = idx+1;
+  document.getElementById('progress').style.width = ((idx+1)/slides.length*100)+'%';
+}
+function go(d){ idx = Math.max(0, Math.min(slides.length-1, idx+d)); render(); }
+document.addEventListener('keydown', function(e){
+  if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){ go(1); e.preventDefault(); }
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){ go(-1); e.preventDefault(); }
+  else if(e.key==='Home'){ idx=0; render(); }
+  else if(e.key==='End'){ idx=slides.length-1; render(); }
+});
+render();
+</script>
+</body>
+</html>

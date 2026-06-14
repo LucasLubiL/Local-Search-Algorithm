@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Otimizador de Rota — Coleta de Lixo</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- ===== TOPBAR ===== -->
+    <div class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <div class="brand-icon">🚛</div>
+                <div>
+                    <div class="brand-name">Otimizador de Rota</div>
+                    <div class="brand-sub">Coleta de Lixo Urbano — Bairro Vila Nova</div>
+                </div>
+            </div>
+            <div class="topbar-sep"></div>
+            <span style="font-size:0.75rem; color:var(--gray-400);">Hill Climbing · 2-opt · TSP / VRP</span>
+            <div class="topbar-right">
+                <span class="chip">IAC · Busca Local</span>
+                <button class="btn-help" onclick="abrirAjuda()" title="Como usar">?</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== CONTEÚDO ===== -->
+    <div class="main-content">
+
+        <!-- COLUNA 1: MAPA -->
+        <div class="painel-mapa">
+            <div class="mapa-header">
+                <span style="font-size:1rem;">🗺️</span>
+                <span class="mapa-header-title">Mapa do Bairro Vila Nova</span>
+                <span class="mapa-header-badge">Ao vivo</span>
+            </div>
+            <canvas id="mapaCanvas"></canvas>
+            <div class="legenda">
+                <div class="legenda-item">
+                    <div class="legenda-rect indigo"></div>
+                    Garagem
+                </div>
+                <div class="legenda-item">
+                    <div class="legenda-rect verde-esc"></div>
+                    Descarte
+                </div>
+                <div class="legenda-item">
+                    <div class="legenda-circulo c1"></div>
+                    C1 / Único
+                </div>
+                <div class="legenda-item">
+                    <div class="legenda-circulo c2"></div>
+                    C2 (VRP)
+                </div>
+                <div class="legenda-item">
+                    <div class="legenda-linha tracejada-laranja"></div>
+                    Inicial C1
+                </div>
+                <div class="legenda-item">
+                    <div class="legenda-linha tracejada-vermelha"></div>
+                    Inicial C2
+                </div>
+                <div class="legenda-item">
+                    <div class="legenda-linha solida-azul"></div>
+                    Otim. C1
+                </div>
+                <div class="legenda-item">
+                    <div class="legenda-linha solida-verde"></div>
+                    Otim. C2
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUNA 2: ENTRADAS DO USUÁRIO -->
+        <div class="coluna-config">
+
+            <!-- Parâmetros -->
+            <div class="card">
+                <div class="card-header"><div class="card-title">Parâmetros</div></div>
+                <div class="card-body">
+                    <div class="campo-row">
+                        <div class="campo">
+                            <label for="numPontos">Pontos</label>
+                            <input type="number" id="numPontos" value="8" min="3" max="15">
+                            <span class="campo-hint">3 a 15 pontos</span>
+                        </div>
+                        <div class="campo">
+                            <label for="numReinicios">Reinícios</label>
+                            <input type="number" id="numReinicios" value="5" min="0" max="20">
+                            <span class="campo-hint">0 a 20 aleatórios</span>
+                        </div>
+                    </div>
+                    <div class="campo">
+                        <label for="maxIteracoes">Iterações</label>
+                        <input type="number" id="maxIteracoes" value="1000" min="1" max="10000">
+                        <span class="campo-hint">Limite de esforço</span>
+                    </div>
+                    <div class="campo">
+                        <label>Caminhões</label>
+                        <div class="toggle-trucks">
+                            <button class="toggle-btn active" id="btnModo1" onclick="acaoSelecionarModo(1)">🚛 1 Caminhão</button>
+                            <button class="toggle-btn"        id="btnModo2" onclick="acaoSelecionarModo(2)">🚛 2 Caminhões</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ações -->
+            <div class="card">
+                <div class="card-header"><div class="card-title">Executar</div></div>
+                <div class="card-body">
+                    <button class="btn btn-primary"        id="btnGerar"    onclick="acaoGerarPontos()">📍 Gerar Pontos de Coleta</button>
+                    <button class="btn btn-outline-orange" id="btnInicial"  onclick="acaoVerRotaInicial()" disabled>🔀 Ver Rota Inicial (greedy)</button>
+                    <button class="btn btn-primary"        id="btnOtimizar" onclick="acaoOtimizarRota()" disabled>🚛 Otimizar com Busca Local</button>
+                    <div class="divider"></div>
+                    <span class="bloco-label">Sortear posições (nos quarteirões)</span>
+                    <div class="sortear-row">
+                        <button class="btn btn-outline-indigo" id="btnSortearGaragem"  onclick="acaoSortearGaragem()">🎲 Garagem</button>
+                        <button class="btn btn-outline-green"  id="btnSortearDescarte" onclick="acaoSortearDescarte()">🎲 Descarte</button>
+                    </div>
+                    <button class="btn btn-ghost" id="btnResetar" onclick="acaoResetar()" disabled>↺ Resetar tudo</button>
+                    <div id="mensagem" class="status-msg info" style="display:none;"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- COLUNA 3: RESULTADOS (à direita das entradas) -->
+        <div class="coluna-resultados">
+
+            <!-- Placeholder quando ainda não há resultados -->
+            <div id="resultVazio" class="result-vazio">
+                <div class="result-vazio-icon">📊</div>
+                <div>Os resultados aparecem aqui depois de otimizar.</div>
+            </div>
+
+            <!-- Resultados — único caminhão -->
+            <div class="card" id="painelResultados" style="display:none;">
+                <div class="card-header"><div class="card-title">Resultados</div></div>
+                <div class="card-body">
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <span class="stat-label">Dist. Inicial</span>
+                            <span class="stat-value" id="distanciaInicial">—</span>
+                            <span class="stat-sub">rota greedy</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Dist. Otimizada</span>
+                            <span class="stat-value" id="distanciaOtimizada">—</span>
+                            <span class="stat-sub">após Hill Climbing</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Iterações</span>
+                            <span class="stat-value" id="iteracoesRealizadas">—</span>
+                            <span class="stat-sub">varreduras 2-opt</span>
+                        </div>
+                        <div class="stat-box highlight">
+                            <span class="stat-label">Melhoria</span>
+                            <span class="stat-value stat-value-destaque" id="melhoria">—</span>
+                            <span class="stat-sub">redução na distância</span>
+                        </div>
+                    </div>
+                    <div class="nota-rodape">
+                        Distâncias em unidades do mapa
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resultados — VRP (2 caminhões) -->
+            <div class="card" id="painelResultadosVRP" style="display:none;">
+                <div class="card-header"><div class="card-title">Resultados — 2 Caminhões (VRP)</div></div>
+                <div class="card-body">
+                    <div class="vrp-truck-grid">
+                        <div class="vrp-truck-panel c1">
+                            <div class="vrp-truck-header c1"><div class="vrp-truck-dot c1"></div>Caminhão 1</div>
+                            <div class="vrp-stat">
+                                <span class="vrp-stat-label">Inicial</span>
+                                <span class="vrp-stat-val" id="vrp1Ini">—</span>
+                            </div>
+                            <div class="vrp-stat">
+                                <span class="vrp-stat-label">Otimizada</span>
+                                <span class="vrp-stat-val" id="vrp1Otim">—</span>
+                            </div>
+                            <div class="vrp-stat">
+                                <span class="vrp-stat-label">Coleta</span>
+                                <span class="vrp-stat-val" id="vrp1Pts">—</span>
+                            </div>
+                        </div>
+                        <div class="vrp-truck-panel c2">
+                            <div class="vrp-truck-header c2"><div class="vrp-truck-dot c2"></div>Caminhão 2</div>
+                            <div class="vrp-stat">
+                                <span class="vrp-stat-label">Inicial</span>
+                                <span class="vrp-stat-val" id="vrp2Ini">—</span>
+                            </div>
+                            <div class="vrp-stat">
+                                <span class="vrp-stat-label">Otimizada</span>
+                                <span class="vrp-stat-val" id="vrp2Otim">—</span>
+                            </div>
+                            <div class="vrp-stat">
+                                <span class="vrp-stat-label">Coleta</span>
+                                <span class="vrp-stat-val" id="vrp2Pts">—</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="vrp-bottom">
+                        <div class="vrp-bottom-box">
+                            <span class="stat-label">Gargalo (antes → depois)</span>
+                            <span class="stat-value vrp-gargalo-val" id="vrpGargalo">—</span>
+                            <span class="stat-sub">tempo do caminhão mais lento</span>
+                        </div>
+                        <div class="vrp-bottom-box">
+                            <span class="stat-label">Melhoria do gargalo</span>
+                            <span class="stat-value" id="vrpMelhoria">—</span>
+                            <span class="stat-sub" id="vrpItersSub">—</span>
+                        </div>
+                    </div>
+                    <div class="nota-rodape">
+                        Objetivo: reduzir o gargalo (caminhão mais lento)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sequência de visita -->
+            <div class="card" id="sequenciaContainer" style="display:none;">
+                <div class="card-header"><div class="card-title">Sequência de Visita</div></div>
+                <div class="card-body">
+                    <div class="seq-row">
+                        <div class="seq-label" id="seqC1Label">Caminhão:</div>
+                        <div class="seq-text" id="seqC1Pontos"></div>
+                    </div>
+                    <div class="seq-row" id="seqC2Row" style="display:none;">
+                        <div class="seq-label seq-label-c2">Caminhão 2 (verde):</div>
+                        <div class="seq-text seq-text-green" id="seqC2Pontos"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Animação -->
+            <div class="card" id="painelAnimacao" style="display:none;">
+                <div class="card-header"><div class="card-title">Animação</div></div>
+                <div class="card-body">
+                    <button class="btn btn-green" id="btnAndar" onclick="acaoAndar()" disabled>▶ Andar pela Rota</button>
+                    <div class="velocidade-row">
+                        <label for="velocidade" class="vel-label">Velocidade</label>
+                        <input type="range" id="velocidade" min="0.5" max="8" step="0.5" value="2"
+                               oninput="document.getElementById('velVal').textContent=this.value">
+                        <span id="velVal" class="vel-val">2</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <footer>
+        Trabalho de Inteligência Artificial e Computacional · Busca Local (Hill Climbing 2-opt) · TSP / VRP · Bairro Vila Nova
+    </footer>
+
+    <!-- ===== MODAL DE AJUDA ===== -->
+    <div class="modal-overlay" id="modalAjuda" onclick="fecharAjudaSeOverlay(event)">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-icon">📖</div>
+                <div>
+                    <div class="modal-title">Como usar o sistema</div>
+                    <div class="modal-sub">Guia rápido em 5 passos</div>
+                </div>
+                <button class="modal-close" onclick="fecharAjuda()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="step">
+                    <div class="step-num">1</div>
+                    <div class="step-content">
+                        <div class="step-title">Configure os parâmetros</div>
+                        <div class="step-desc">
+                            Defina os <strong>pontos</strong> (3–15) e o nº de <strong>reinícios</strong> (quanto maior, mais o algoritmo
+                            tenta escapar de soluções ruins). Escolha <strong>1 ou 2 caminhões</strong> no seletor de modo.
+                        </div>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">2</div>
+                    <div class="step-content">
+                        <div class="step-title">Gere os pontos de coleta</div>
+                        <div class="step-desc">
+                            Clique em <strong>Gerar Pontos</strong>. Os pontos aparecem nas ruas do bairro.
+                        </div>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">3</div>
+                    <div class="step-content">
+                        <div class="step-title">Veja a rota inicial (greedy)</div>
+                        <div class="step-desc">
+                            <strong>Ver Rota Inicial</strong> gera a rota pelo algoritmo Vizinho Mais Próximo — em laranja
+                            tracejado (C1) e vermelho tracejado (C2 no VRP).
+                        </div>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">4</div>
+                    <div class="step-content">
+                        <div class="step-title">Otimize com Busca Local</div>
+                        <div class="step-desc">
+                            <strong>Otimizar</strong> executa Hill Climbing 2-opt com Reinícios Aleatórios.
+                            A melhor rota aparece em azul (C1) e verde (C2), e os números abrem na
+                            aba <strong>Resultados</strong>. Objetivo VRP: minimizar o caminhão mais lento (gargalo).
+                        </div>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">5</div>
+                    <div class="step-content">
+                        <div class="step-title">Anime a coleta</div>
+                        <div class="step-desc">
+                            Na aba <strong>Resultados</strong>, clique em <strong>Andar pela Rota</strong> para ver o(s)
+                            caminhão(ões) percorrendo as ruas reais. Use <strong>🎲 Garagem</strong> e
+                            <strong>🎲 Descarte</strong> (aba Configurar) para sortear posições nos quarteirões.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mapa (grafo de ruas, Dijkstra, desenho) -->
+    <script src="js/mapa.js"></script>
+    <!-- Núcleo da técnica IAC: Busca Local (cada arquivo = um conceito) -->
+    <script src="js/funcao_objetivo.js"></script>
+    <script src="js/solucao_inicial.js"></script>
+    <script src="js/operador_2opt.js"></script>
+    <script src="js/hill_climbing.js"></script>
+    <script src="js/busca_local.js"></script>
+    <script src="js/vrp.js"></script>
+    <script src="js/corrigir_passagens.js"></script>
+    <!-- Interface (botões, painel, animação) -->
+    <script src="js/app.js"></script>
+    <script>
+        function abrirAjuda() {
+            document.getElementById('modalAjuda').classList.add('open');
+        }
+        function fecharAjuda() {
+            document.getElementById('modalAjuda').classList.remove('open');
+        }
+        function fecharAjudaSeOverlay(e) {
+            if (e.target === document.getElementById('modalAjuda')) fecharAjuda();
+        }
+        document.addEventListener('keydown', function(e){
+            if (e.key === 'Escape') fecharAjuda();
+        });
+    </script>
+</body>
+</html>

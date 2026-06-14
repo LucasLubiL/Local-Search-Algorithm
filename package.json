@@ -1,0 +1,17 @@
+{
+  "name": "otimizador-rota-coleta-lixo",
+  "version": "1.0.0",
+  "description": "Otimizador de Rota de Coleta de Lixo — Busca Local (Hill Climbing 2-opt) | IAC",
+  "scripts": {
+    "start": "node server.js",
+    "build": "tsc",
+    "dev": "tsc && node server.js",
+    "watch": "tsc --watch"
+  },
+  "engines": {
+    "node": ">=14"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  }
+}

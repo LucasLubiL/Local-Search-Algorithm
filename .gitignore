@@ -1,0 +1,17 @@
+# Dependências — recriáveis com "npm install" (NÃO precisam ir no repositório/zip)
+node_modules/
+
+# Artefatos de build do TypeScript
+*.tsbuildinfo
+
+# Configurações de editor / ferramentas (não fazem parte do projeto)
+.vscode/
+.claude/
+
+# Arquivos de sistema operacional
+.DS_Store
+Thumbs.db
+
+# IMPORTANTE: os .js compilados em ui/js/ NÃO são ignorados de propósito —
+# eles vão junto para que o projeto rode direto (npm start) sem precisar
+# instalar o TypeScript nem recompilar.
